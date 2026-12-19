@@ -438,7 +438,7 @@ if __name__ == "__main__":
         log.error("! endpoint url not configured, exiting")
         sys.exit(1)
 
-    log.info(f". filtering on discord channel {channel_id} [{secret_key[0:3]}...] as {service_name}, multi session mode: {mapping.multi}")
+    log.info(f". filtering on discord channel {channel_id} [{secret_key[0:3]}...] as {service_name}, multi session mode: {str(mapping.multi).lower()}")
     log.info(f". posting as '{robot_name}'")
 
     log.info(". available tools:")
