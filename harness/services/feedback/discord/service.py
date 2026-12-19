@@ -44,6 +44,7 @@ service_port: int = int(os.environ.get("PORT", "8000"))
 secret_key: str = os.environ.get("SECRET_KEY", "unknown")
 channel_id: str = os.environ.get("CHANNEL_ID", "unknown")
 robot_name: str = os.environ.get("ROBOT_NAME", "unknown")
+session_mode: str = os.environ.get("SESSION_MODE", "single").lower()
 endpoint_url: str = os.environ.get("ENDPOINT_URL", "")
 messages_url: str = os.environ.get("MESSAGES_URL", "")
 registry_url: str = os.environ.get("REGISTRY_URL", "")
@@ -55,16 +56,24 @@ server = mcp.server.mcpserver.MCPServer(service_name, log_level="WARNING")
 
 class FeedbackSessionMap:
     """
-    Maintains a tree of session-message-reply linkage.
+    Maintains a tree of session-message-reply linkage in multi mode; in single
+    mode, collapses every message into the first and only session seen.
     """
 
-    def __init__(self, message_limit: int = 65536):
+    def __init__(self, session_mode: str, message_limit: int = 65536):
         self._session_map: dict[str, str] = {}
         self._block = threading.Lock()
+        self._multi = session_mode == "multi"
         self._limit = message_limit
+
+    @property
+    def multi(self) -> bool:
+        return self._multi
 
     def set(self, message_id: str, session_id: str) -> tuple[str, str]:
         with self._block:
+            if not self._multi:
+                session_id = next(iter(self._session_map.values()), session_id)
             while len(self._session_map) > self._limit:
                 del self._session_map[next(iter(self._session_map))]
             self._session_map[message_id] = session_id
@@ -73,14 +82,16 @@ class FeedbackSessionMap:
     def add(self, message_id: str, reply_to: str) -> tuple[str, str]:
         session_id = message_id
         with self._block:
-            if reply_to in self._session_map:
+            if not self._multi:
+                session_id = next(iter(self._session_map.values()), message_id)
+            elif reply_to in self._session_map:
                 session_id = self._session_map[reply_to]
             while len(self._session_map) > self._limit:
                 del self._session_map[next(iter(self._session_map))]
             self._session_map[message_id] = session_id
         return session_id, message_id
-    
-mapping = FeedbackSessionMap(message_limit=65536)
+
+mapping = FeedbackSessionMap(session_mode=session_mode, message_limit=65536)
 
 discord.VoiceClient.warn_nacl = False
 discord.VoiceClient.warn_dave = False
@@ -427,7 +438,7 @@ if __name__ == "__main__":
         log.error("! endpoint url not configured, exiting")
         sys.exit(1)
 
-    log.info(f". filtering on discord channel {channel_id} [{secret_key[0:3]}...] as {service_name}")
+    log.info(f". filtering on discord channel {channel_id} [{secret_key[0:3]}...] as {service_name}, multi session mode: {mapping.multi}")
     log.info(f". posting as '{robot_name}'")
 
     log.info(". available tools:")

@@ -21,6 +21,7 @@ The service reads the following environment variables:
 | SECRET_KEY   | Discord bot token used by the service |
 | CHANNEL_ID   | Discord channel id where feedback requests are communicated |
 | ROBOT_NAME   | Name used when posting feedback requests |
+| SESSION_MODE | Optional override, default = single: every post joins one session; multi: each new post starts a session and replies join the session of the post they answer |
 | MESSAGES_URL | Endpoint of participating agent for posting feedback messages |
 | REGISTRY_URL | Endpoint of registry for agent tool discovery |
 | ENDPOINT_URL | Self-stated url for discovering and invoking service tools |
