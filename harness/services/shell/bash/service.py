@@ -269,22 +269,27 @@ def add_to_registry(name: str, role: str, direction: str, endpoint: str, url: st
     else:
         log.warning("~ gave up waiting, continuing with registering")
 
-    time.sleep(1)
+    for _ in range(5):
+        time.sleep(3)
+        try:
+            log.info(f". registering with {url}")
+            response = requests.post(
+                url=url,
+                json={
+                    "name": name,
+                    "role": role,
+                    "direction": direction,
+                    "endpoint": endpoint,
+                },
+                timeout=15,
+            )
+            response.raise_for_status()
+            log.info(". registered")
+            return
+        except IOError as eX:
+            log.warning(f"~ registry not ready {type(eX).__name__}")
 
-    try:
-        requests.post(
-            url=url,
-            json={
-                "name": name,
-                "role": role,
-                "direction": direction,
-                "endpoint": endpoint,
-            },
-            timeout=15,
-        )
-    except IOError:
-        log.exception("! failed to add to registry")
-
+    log.error("! failed to add to registry")
 
 if __name__ == "__main__":
     print(textwrap.dedent(r"""
