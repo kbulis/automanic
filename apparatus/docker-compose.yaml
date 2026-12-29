@@ -1,14 +1,14 @@
 services:
 
   library:
-    build:
-      context: ../harness/services/library/patterns
+    image: automanic/library-patterns:0.7.0
+    pull_policy: always
     volumes:
       - ./.working:/working
 
   orchestrator:
-    build:
-      context: ../harness/services/orchestrator/claudecode
+    image: automanic/orchestrator-claudecode:0.7.0
+    pull_policy: always
     environment:
       AGENT_AUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:?CLAUDE_CODE_OAUTH_TOKEN is required}
       AGENT_MODEL: ${CLAUDE_MODEL:-}
@@ -18,8 +18,8 @@ services:
       - ./.agent:/home/service
 
   feedback:
-    build:
-      context: ../harness/services/feedback/discord
+    image: automanic/feedback-discord:0.7.0
+    pull_policy: always
     depends_on:
       - orchestrator
     environment:
@@ -36,8 +36,8 @@ services:
       - "7001:8000"
 
   shell:
-    build:
-      context: ../harness/services/shell/bash
+    image: automanic/shell-bash:0.7.0
+    pull_policy: always
     depends_on:
       orchestrator:
         condition: service_started
@@ -55,8 +55,8 @@ services:
       - ./.working/automanic:/working/automanic:ro
 
   analyze:
-    build:
-      context: ../harness/services/analyze/graph
+    image: automanic/analyze-graph:0.7.0
+    pull_policy: always
     depends_on:
       - orchestrator
       - shell
