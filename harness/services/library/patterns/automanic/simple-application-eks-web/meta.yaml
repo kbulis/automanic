@@ -1,0 +1,16 @@
+name: simple-application-eks-web
+author: automanic.studio
+tags:
+  - application
+  - web
+  - static site
+  - node
+  - docker
+  - docker compose
+  - ecr
+  - helm
+  - kubernetes
+  - eks
+  - ingress
+depends_on:
+  - simple-infrastructure-eks-application-tf

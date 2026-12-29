@@ -1,0 +1,7 @@
+apiVersion: v2
+name: services
+version: 1.0.0
+dependencies:
+  - name: web
+    version: 1.0.0
+    repository: "file://../web"

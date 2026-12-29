@@ -1,0 +1,11 @@
+name: simple-infrastructure-sqs-queue-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - terraform
+  - aws
+  - sqs
+  - queue
+depends_on:
+  - simple-infrastructure-application-tf

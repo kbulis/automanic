@@ -1,0 +1,224 @@
+{{- $handle := .Values.global.workingVolume }}
+{{- if not (regexMatch "^fs-[0-9a-f]+::fsap-[0-9a-f]+$" $handle) }}
+{{- fail (printf "global.workingVolume is %q; apply the stage so its outputs name the working efs volume and access point" $handle) }}
+{{- end }}
+{{- $fileSystem := index (splitList "::" $handle) 0 }}
+{{- $accessPoint := index (splitList "::" $handle) 1 }}
+{{- $host := .Values.global.workingHost }}
+{{- if not (regexMatch "^fs-[0-9a-f]+[.]efs[.][a-z0-9-]+[.]amazonaws[.]com([.]cn)?$" $host) }}
+{{- fail (printf "global.workingHost is %q; apply the stage so its outputs name the working efs volume's dns name" $host) }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Chart.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      label: {{ .Chart.Name }}
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        "karpenter.sh/do-not-disrupt": "true"
+        "deployDetails": {{ .Values.global.deployDetails | quote }}
+      labels:
+        label: {{ .Chart.Name }}
+        group: services
+    spec:
+      # Runs as uid and gid 1000, the posix user the efs access point gives
+      # every client, so files on /working belong to the user the containers
+      # run as; git refuses repos owned by anyone else. Change both together.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      initContainers:
+        # Makes the client certificate the proxy presents to efs. Its
+        # extensions name the working volume's access point and file system,
+        # as the efs mount helper's do, which is how efs learns the access
+        # point a connection mounts through.
+        - name: certificate
+          image: alpine/openssl:latest
+          imagePullPolicy: Always
+          command:
+            - sh
+            - -c
+            - |
+              cat > /tmp/certificate.conf <<'CONF'
+              [ req ]
+              prompt = no
+              distinguished_name = subject
+              x509_extensions = efs
+              [ subject ]
+              CN = workingspace
+              [ efs ]
+              subjectKeyIdentifier = hash
+              1.3.6.1.4.1.4843.7.1 = ASN1:UTF8String:{{ $accessPoint }}
+              1.3.6.1.4.1.4843.7.3 = ASN1:UTF8String:{{ $fileSystem }}
+              CONF
+              openssl req -x509 -config /tmp/certificate.conf -newkey rsa:3072 -nodes -sha256 -days 3650 -keyout /certificate/key.pem -out /certificate/certificate.pem
+          volumeMounts:
+            - name: certificate
+              mountPath: /certificate
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+            limits:
+              ephemeral-storage: "64Mi"
+              memory: "64Mi"
+        # Holds the services back until the orchestrator is ready, since each
+        # registers with it only once, when it starts.
+        - name: wait-for-orchestrator
+          image: alpine:latest
+          imagePullPolicy: Always
+          command:
+            - sh
+            - -c
+            - until wget -q -T 2 -O /dev/null http://orchestrator:8000/health; do echo ". waiting for orchestrator"; sleep 2; done
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+            limits:
+              ephemeral-storage: "64Mi"
+              memory: "32Mi"
+      containers:
+        - name: feedback
+          image: automanic/feedback-discord:0.7.0
+          imagePullPolicy: Always
+          env:
+            - name: DEPLOYMENT_LABEL
+              value: {{ .Values.global.namespace | quote }}
+            - name: SERVICE_NAME
+              value: feedback-discord
+            - name: SERVICE_ROLE
+              value: feedback
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-providers
+                  key: discordBotKey
+            - name: CHANNEL_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-providers
+                  key: discordChannel
+            - name: ROBOT_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-providers
+                  key: postingAs
+            - name: SESSION_MODE
+              value: single
+            - name: ENDPOINT_URL
+              value: http://workingspace:8001/mcp
+            - name: MESSAGES_URL
+              value: http://orchestrator:8000/messages
+            - name: REGISTRY_URL
+              value: http://orchestrator:8000/registry
+            - name: PORT
+              value: "8001"
+          ports:
+            - containerPort: 8001
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              ephemeral-storage: "2Gi"
+              memory: "256Mi"
+        - name: shell
+          image: automanic/shell-bash:0.7.0
+          imagePullPolicy: Always
+          env:
+            - name: DEPLOYMENT_LABEL
+              value: {{ .Values.global.namespace | quote }}
+            - name: SERVICE_NAME
+              value: shell-bash
+            - name: SERVICE_ROLE
+              value: shell
+            - name: ENDPOINT_URL
+              value: http://workingspace:8002/mcp
+            - name: REGISTRY_URL
+              value: http://orchestrator:8000/registry
+            - name: PORT
+              value: "8002"
+          ports:
+            - containerPort: 8002
+          volumeMounts:
+            - name: working
+              mountPath: /working
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              ephemeral-storage: "4Gi"
+              memory: "4Gi"
+        - name: analyze
+          image: automanic/analyze-graph:0.7.0
+          imagePullPolicy: Always
+          env:
+            - name: DEPLOYMENT_LABEL
+              value: {{ .Values.global.namespace | quote }}
+            - name: SERVICE_NAME
+              value: analyze-graph
+            - name: SERVICE_ROLE
+              value: analyze
+            - name: ENDPOINT_URL
+              value: http://workingspace:8003/mcp
+            - name: REGISTRY_URL
+              value: http://orchestrator:8000/registry
+            - name: PORT
+              value: "8003"
+          ports:
+            - containerPort: 8003
+          volumeMounts:
+            - name: working
+              mountPath: /working
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              ephemeral-storage: "2Gi"
+              memory: "1Gi"
+        # Wraps nfs in tls to the working volume's mount target, presenting
+        # the certificate that names its access point, as the efs mount
+        # helper's tunnel does, so a plain nfs mount through it is a client
+        # of efs itself. It listens on the pod's localhost only, so only
+        # kubectl port-forward, which the cluster's access entries guard,
+        # reaches it.
+        - name: proxy
+          image: alpine/socat:latest
+          imagePullPolicy: Always
+          args:
+            - "TCP-LISTEN:2049,bind=127.0.0.1,fork,reuseaddr"
+            - "OPENSSL:{{ $host }}:2049,cert=/certificate/certificate.pem,key=/certificate/key.pem,cafile=/etc/ssl/certs/ca-certificates.crt,verify=1"
+          env:
+            - name: DEPLOYMENT_LABEL
+              value: {{ .Values.global.namespace | quote }}
+          volumeMounts:
+            - name: certificate
+              mountPath: /certificate
+              readOnly: true
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+            limits:
+              ephemeral-storage: "64Mi"
+              memory: "64Mi"
+      volumes:
+        - name: certificate
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: working
+          persistentVolumeClaim:
+            claimName: working

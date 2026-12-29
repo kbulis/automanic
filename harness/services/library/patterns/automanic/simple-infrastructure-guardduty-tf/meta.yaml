@@ -1,0 +1,15 @@
+name: simple-infrastructure-guardduty-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - terraform
+  - aws
+  - guardduty
+  - threat detection
+  - intrusion detection
+  - monitoring
+  - security
+  - sns
+depends_on:
+  - simple-infrastructure-base-tf

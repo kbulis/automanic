@@ -1,0 +1,17 @@
+name: simple-infrastructure-ses-email-forwarding-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - email
+  - terraform
+  - aws
+  - s3
+  - sqs
+  - ses
+  - lambda
+depends_on:
+  - simple-infrastructure-base-tf
+  - simple-infrastructure-application-tf
+  - simple-infrastructure-s3-bucket-tf
+  - simple-infrastructure-sqs-queue-tf

@@ -1,0 +1,28 @@
+{{- $certificate := .Values.global.ingressCertificateArn }}
+{{- if not (regexMatch "^arn:aws[a-z-]*:acm:[a-z0-9-]+:[0-9]{12}:certificate/[0-9a-f-]+$" $certificate) }}
+{{- fail (printf "global.ingressCertificateArn is %q; apply the shared infrastructure, then common, so its outputs name the stage's ingress certificate" $certificate) }}
+{{- end }}
+# One internet-facing alb for every application on the cluster: each
+# Ingress naming this class joins its group, and auto mode adds its rules to
+# the same load balancer, which serves the stage's wildcard certificate.
+apiVersion: eks.amazonaws.com/v1
+kind: IngressClassParams
+metadata:
+  name: shared
+spec:
+  scheme: internet-facing
+  group:
+    name: shared
+  certificateARNs:
+    - {{ $certificate | quote }}
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: shared
+spec:
+  controller: eks.amazonaws.com/alb
+  parameters:
+    apiGroup: eks.amazonaws.com
+    kind: IngressClassParams
+    name: shared

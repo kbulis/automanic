@@ -1,0 +1,4 @@
+# Sends docker only the site, keeping the application's .env, with its
+# credentials, and its terraform out of the build context.
+*
+!src

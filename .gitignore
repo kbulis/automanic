@@ -4,6 +4,7 @@ dist
 .pytest_cache
 .python-version
 .env
+.vars
 .venv
 .agent
 .claude

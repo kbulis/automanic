@@ -1,0 +1,18 @@
+services:
+
+  deploy:
+    image: ${IMAGE_REPOSITORY:-${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com}/deploy:${IMAGE_TAG:-latest}
+    build:
+      context: ./deploy
+      args:
+        - BUILD_NOTES=${IMAGE_BUILD_NOTES:-unspecified}
+    environment:
+      - AWS_ACCOUNT_ID
+      - AWS_REGION
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_SESSION_TOKEN
+      - AWS_PROFILE
+    volumes:
+      - ./infrastructure:/infrastructure:rw
+      - ~/.aws:/root/.aws:ro

@@ -1,0 +1,46 @@
+{{- $tag := .Values.global.imageTag }}
+{{- if not (regexMatch "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$" $tag) }}
+{{- fail (printf "global.imageTag is %q; publish with IMAGE_TAG set to the tag the image was pushed with" $tag) }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Chart.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      label: {{ .Chart.Name }}
+  template:
+    metadata:
+      annotations:
+        "deployDetails": {{ .Values.global.deployDetails | quote }}
+      labels:
+        label: {{ .Chart.Name }}
+        group: services
+    spec:
+      # Runs as uid and gid 1000, the image's own service user.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      containers:
+        - name: web
+          image: "$account_id.dkr.ecr.$region.amazonaws.com/$project/$application:{{ $tag }}"
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              ephemeral-storage: "256Mi"
+              memory: "128Mi"

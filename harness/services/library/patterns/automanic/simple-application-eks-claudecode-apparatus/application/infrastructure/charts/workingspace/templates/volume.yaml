@@ -1,0 +1,43 @@
+{{- $handle := .Values.global.workingVolume }}
+{{- if not (regexMatch "^fs-[0-9a-f]+::fsap-[0-9a-f]+$" $handle) }}
+{{- fail (printf "global.workingVolume is %q; apply the stage so its outputs name the working efs volume and access point" $handle) }}
+{{- end }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Release.Namespace }}-working
+spec:
+  capacity:
+    storage: 8Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  # Quick, strict close-to-open: a file's writes show on its next open
+  # elsewhere, and attributes and listings refresh within a second, so
+  # changes from a local mount through the proxy show here right away.
+  mountOptions:
+    - cto
+    - actimeo=1
+    - lookupcache=positive
+  claimRef:
+    namespace: {{ .Release.Namespace }}
+    name: working
+  csi:
+    driver: efs.csi.aws.com
+    volumeHandle: {{ $handle | quote }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: working
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: {{ .Release.Namespace }}-working
+  resources:
+    requests:
+      storage: 8Gi

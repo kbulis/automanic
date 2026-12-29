@@ -1,0 +1,11 @@
+name: simple-infrastructure-s3-bucket-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - terraform
+  - aws
+  - s3
+  - bucket
+depends_on:
+  - simple-infrastructure-application-tf

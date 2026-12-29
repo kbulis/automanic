@@ -1,0 +1,12 @@
+name: simple-infrastructure-efs-mount-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - terraform
+  - aws
+  - efs
+  - access point
+  - backups
+depends_on:
+  - simple-infrastructure-application-tf

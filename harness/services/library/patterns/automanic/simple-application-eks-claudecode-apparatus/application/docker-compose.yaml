@@ -1,0 +1,83 @@
+services:
+
+  deploy:
+    environment:
+      - CLAUDE_CODE_OAUTH_TOKEN
+      - CLAUDE_MODEL
+      - DISCORD_BOT_KEY
+      - DISCORD_CHANNEL
+      - POSTING_AS_NAME
+    ports:
+      - "127.0.0.1:2049:2049"
+
+  orchestrator:
+    image: automanic/orchestrator-claudecode:0.7.0
+    pull_policy: always
+    environment:
+      AGENT_AUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:?CLAUDE_CODE_OAUTH_TOKEN is required}
+      AGENT_MODEL: ${CLAUDE_MODEL:-}
+    ports:
+      - "7000:8000"
+    volumes:
+      - type: bind
+        source: ./.agent
+        target: /home/service
+        bind:
+          create_host_path: true
+
+  feedback:
+    image: automanic/feedback-discord:0.7.0
+    pull_policy: always
+    depends_on:
+      - orchestrator
+    environment:
+      SERVICE_NAME: feedback-discord
+      SERVICE_ROLE: feedback
+      SECRET_KEY: ${DISCORD_BOT_KEY:?DISCORD_BOT_KEY is required}
+      CHANNEL_ID: ${DISCORD_CHANNEL:?DISCORD_CHANNEL is required}
+      ROBOT_NAME: ${POSTING_AS_NAME:?POSTING_AS_NAME is required}
+      SESSION_MODE: single
+      ENDPOINT_URL: http://feedback:8000/mcp
+      MESSAGES_URL: http://orchestrator:8000/messages
+      REGISTRY_URL: http://orchestrator:8000/registry
+    ports:
+      - "7001:8000"
+
+  shell:
+    image: automanic/shell-bash:0.7.0
+    pull_policy: always
+    depends_on:
+      - orchestrator
+    environment:
+      SERVICE_NAME: shell-bash
+      SERVICE_ROLE: shell
+      ENDPOINT_URL: http://shell:8000/mcp
+      REGISTRY_URL: http://orchestrator:8000/registry
+    ports:
+      - "7002:8000"
+    volumes:
+      - type: bind
+        source: ./.working
+        target: /working
+        bind:
+          create_host_path: true
+
+  analyze:
+    image: automanic/analyze-graph:0.7.0
+    pull_policy: always
+    depends_on:
+      - orchestrator
+      - shell
+    environment:
+      SERVICE_NAME: analyze-graph
+      SERVICE_ROLE: analyze
+      ENDPOINT_URL: http://analyze:8000/mcp
+      REGISTRY_URL: http://orchestrator:8000/registry
+    ports:
+      - "7003:8000"
+    volumes:
+      - type: bind
+        source: ./.working
+        target: /working
+        bind:
+          create_host_path: false

@@ -1,0 +1,17 @@
+name: simple-infrastructure-eks-cluster-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - terraform
+  - aws
+  - eks
+  - kubernetes
+  - cluster
+  - dns
+  - certificate
+  - logging
+  - cloudwatch
+depends_on:
+  - simple-infrastructure-base-tf
+  - simple-infrastructure-vpc-nat-gateway-tf

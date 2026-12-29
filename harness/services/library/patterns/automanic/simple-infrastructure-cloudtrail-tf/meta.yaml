@@ -1,0 +1,13 @@
+name: simple-infrastructure-cloudtrail-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - terraform
+  - aws
+  - cloudtrail
+  - audit
+  - compliance
+  - security
+depends_on:
+  - simple-infrastructure-base-tf

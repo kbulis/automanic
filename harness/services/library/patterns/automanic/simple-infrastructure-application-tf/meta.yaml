@@ -1,0 +1,12 @@
+name: simple-infrastructure-application-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - terraform
+  - remote storage
+  - aws
+  - s3
+  - docker compose
+depends_on:
+  - simple-infrastructure-base-tf

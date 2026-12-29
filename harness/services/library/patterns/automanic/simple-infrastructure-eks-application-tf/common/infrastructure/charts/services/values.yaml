@@ -1,0 +1,6 @@
+global:
+  namespace: "${NAMESPACE}"
+  deployDetails: "${DEPLOY_DETAILS}"
+  ingressDomain: "${INGRESS_STAGE_DOMAIN}"
+  imageTag: "${IMAGE_TAG}"
+  ingressCertificateArn: "${INGRESS_CERTIFICATE_ARN}"

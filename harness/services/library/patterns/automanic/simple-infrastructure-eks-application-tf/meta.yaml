@@ -1,0 +1,14 @@
+name: simple-infrastructure-eks-application-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - terraform
+  - aws
+  - eks
+  - kubernetes
+  - ingress
+  - load balancer
+depends_on:
+  - simple-infrastructure-application-tf
+  - simple-infrastructure-eks-cluster-tf

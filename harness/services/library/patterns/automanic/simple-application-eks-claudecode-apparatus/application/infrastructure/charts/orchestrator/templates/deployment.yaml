@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Chart.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      label: {{ .Chart.Name }}
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        "karpenter.sh/do-not-disrupt": "true"
+        "deployDetails": {{ .Values.global.deployDetails | quote }}
+      labels:
+        label: {{ .Chart.Name }}
+        group: services
+    spec:
+      # Runs as uid and gid 1000, as workingspace does to match the efs access
+      # point, and the images' own service user.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      containers:
+        - name: orchestrator
+          image: automanic/orchestrator-claudecode:0.7.0
+          imagePullPolicy: Always
+          env:
+            - name: DEPLOYMENT_LABEL
+              value: {{ .Values.global.namespace | quote }}
+            - name: PORT
+              value: "8000"
+            - name: AGENT_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-providers
+                  key: agentAuthToken
+            - name: AGENT_MODEL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-providers
+                  key: agentModel
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              ephemeral-storage: "4Gi"
+              memory: "2Gi"

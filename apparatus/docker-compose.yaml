@@ -1,5 +1,11 @@
 services:
 
+  library:
+    build:
+      context: ../harness/services/library/patterns
+    volumes:
+      - ./.working:/working
+
   orchestrator:
     build:
       context: ../harness/services/orchestrator/claudecode
@@ -9,11 +15,7 @@ services:
     ports:
       - "7000:8000"
     volumes:
-      - type: bind
-        source: ./.agent
-        target: /home/service
-        bind:
-          create_host_path: true
+      - ./.agent:/home/service
 
   feedback:
     build:
@@ -37,7 +39,10 @@ services:
     build:
       context: ../harness/services/shell/bash
     depends_on:
-      - orchestrator
+      orchestrator:
+        condition: service_started
+      library:
+        condition: service_completed_successfully
     environment:
       SERVICE_NAME: shell-bash
       SERVICE_ROLE: shell
@@ -46,17 +51,8 @@ services:
     ports:
       - "7002:8000"
     volumes:
-      - type: bind
-        source: ./.automanic
-        target: /usr/local/share/automanic
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./.working
-        target: /working
-        bind:
-          create_host_path: true
+      - ./.working:/working
+      - ./.working/automanic:/working/automanic:ro
 
   analyze:
     build:

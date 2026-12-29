@@ -1,0 +1,8 @@
+services:
+
+  $application:
+    image: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/$project/$application:${IMAGE_TAG:-latest}
+    build:
+      context: ./$application
+    ports:
+      - "8000:8000"

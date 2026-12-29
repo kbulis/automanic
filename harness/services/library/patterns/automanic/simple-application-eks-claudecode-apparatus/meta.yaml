@@ -1,0 +1,17 @@
+name: simple-application-eks-claudecode-apparatus
+author: automanic.studio
+tags:
+  - bootstrap
+  - apparatus
+  - application
+  - coding agent
+  - discord
+  - bash
+  - docker compose
+  - terraform
+  - kubernetes
+  - helm
+  - eks
+depends_on:
+  - simple-infrastructure-eks-application-tf
+  - simple-infrastructure-efs-mount-tf

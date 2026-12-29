@@ -1,0 +1,12 @@
+name: simple-infrastructure-vpc-nat-gateway-tf
+author: automanic.studio
+tags:
+  - infrastructure
+  - scaffolding
+  - terraform
+  - aws
+  - vpc
+  - nat gateway
+  - egress
+depends_on:
+  - simple-infrastructure-base-tf
