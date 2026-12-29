@@ -71,6 +71,21 @@ spec:
             limits:
               ephemeral-storage: "64Mi"
               memory: "64Mi"
+        # Unpacks the pattern library to /working/automanic, replacing the
+        # copy an earlier pod left there, before shell starts.
+        - name: library
+          image: automanic/library-patterns:0.7.0
+          imagePullPolicy: Always
+          volumeMounts:
+            - name: working
+              mountPath: /working
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "32Mi"
+            limits:
+              ephemeral-storage: "64Mi"
+              memory: "64Mi"
         # Holds the services back until the orchestrator is ready, since each
         # registers with it only once, when it starts.
         - name: wait-for-orchestrator
@@ -153,6 +168,10 @@ spec:
           volumeMounts:
             - name: working
               mountPath: /working
+            - name: working
+              mountPath: /working/automanic
+              subPath: automanic
+              readOnly: true
           resources:
             requests:
               cpu: "500m"

@@ -1,6 +1,6 @@
 ## Layout
 
-- `$application/docker-compose.yaml` also runs the $application platform's published orchestrator, feedback, shell and analyze images locally, keeping the agent's home in `$application/.agent` and the shared working folder in `$application/.working`, both ignored by git.
+- `$application/docker-compose.yaml` also runs the $application platform's published orchestrator, feedback, shell and analyze images locally, keeping the agent's home in `$application/.agent` and the shared working folder in `$application/.working`, both ignored by git. It unpacks the published pattern library to `$application/.working/automanic` first.
 - `$application/infrastructure/charts/services` also deploys the same services to the stage's eks cluster, through the `secrets`, `orchestrator` and `workingspace` charts beside it.
 
 ## Prerequisites
@@ -19,12 +19,15 @@
 
    ```sh
    cd $application
+   mkdir -p .agent .working
    docker compose up --detach orchestrator feedback shell analyze
    docker compose logs --follow orchestrator feedback shell analyze
    docker compose down
    ```
 
-   The services listen on ports 7000 to 7003, and the agent takes its prompts from the discord channel. Every post there, reply or not, continues one conversation, which starts over when the feedback service restarts, as on each publish to the cluster. Name the four services, since a bare `up` would also start the `deploy` service, which exits without a command.
+   Create `.agent` and `.working` yourself, as above, before the first start: on linux docker would create them as root, and the services, which run as uid 1000, usually your own user's, couldn't write to them.
+
+   The services listen on ports 7000 to 7003, and the agent takes its prompts from the discord channel. Every post there, reply or not, continues one conversation, which starts over when the feedback service restarts, as on each publish to the cluster. Name the four services, since a bare `up` would also start the `deploy` service, which exits without a command. `library` runs without being named, since shell waits for it: each start unpacks the pattern library to `.working/automanic` again, overwriting anything changed there, and `library` then exits.
 
 ## Applications
 
@@ -36,7 +39,9 @@ The $application application bootstraps an autonomous coding cluster you control
 
 They run from the images published as `automanic/orchestrator-claudecode`, `automanic/feedback-discord`, `automanic/shell-bash` and `automanic/analyze-graph`, at version 0.7.0, pulled again on every start, locally and on the cluster.
 
-On the cluster, the orchestrator runs in one pod and feedback, shell and analyze in another, `workingspace`, which waits for the orchestrator to answer before starting them, since each registers with it once, when it starts. Shell and analyze share the `working` efs volume at `/working`, and every release in a stage shares that `/working`, since the stage has one efs access point per application. The orchestrator keeps the agent's home on its own disk, so sessions reset when its pod is replaced.
+The agent also has the automanic pattern library to compose projects from, locally and on the cluster. The `automanic/library-patterns` image, at the same version, unpacks it to `/working/automanic` before shell starts, replacing the copy already there, and shell has it read-only. Direct the agent to `/working/automanic/instructions.md` to use it.
+
+On the cluster, the orchestrator runs in one pod and feedback, shell and analyze in another, `workingspace`, which waits for the orchestrator to answer before starting them, since each registers with it once, when it starts. Shell and analyze share the `working` efs volume at `/working`, and every release in a stage shares that `/working`, since the stage has one efs access point per application. The pattern library is on it too, so a new `workingspace` pod in any release replaces the library for all of them. The orchestrator keeps the agent's home on its own disk, so sessions reset when its pod is replaced.
 
 ## Deployment
 

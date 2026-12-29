@@ -10,6 +10,12 @@ services:
     ports:
       - "127.0.0.1:2049:2049"
 
+  library:
+    image: automanic/library-patterns:0.7.0
+    pull_policy: always
+    volumes:
+      - ./.working:/working
+
   orchestrator:
     image: automanic/orchestrator-claudecode:0.7.0
     pull_policy: always
@@ -19,11 +25,7 @@ services:
     ports:
       - "7000:8000"
     volumes:
-      - type: bind
-        source: ./.agent
-        target: /home/service
-        bind:
-          create_host_path: true
+      - ./.agent:/home/service
 
   feedback:
     image: automanic/feedback-discord:0.7.0
@@ -47,7 +49,10 @@ services:
     image: automanic/shell-bash:0.7.0
     pull_policy: always
     depends_on:
-      - orchestrator
+      orchestrator:
+        condition: service_started
+      library:
+        condition: service_completed_successfully
     environment:
       SERVICE_NAME: shell-bash
       SERVICE_ROLE: shell
@@ -56,11 +61,8 @@ services:
     ports:
       - "7002:8000"
     volumes:
-      - type: bind
-        source: ./.working
-        target: /working
-        bind:
-          create_host_path: true
+      - ./.working:/working
+      - ./.working/automanic:/working/automanic:ro
 
   analyze:
     image: automanic/analyze-graph:0.7.0
@@ -76,8 +78,4 @@ services:
     ports:
       - "7003:8000"
     volumes:
-      - type: bind
-        source: ./.working
-        target: /working
-        bind:
-          create_host_path: false
+      - ./.working:/working

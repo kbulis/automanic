@@ -57,6 +57,9 @@ services:
   analyze:
     build:
       context: ../harness/services/analyze/graph
+    depends_on:
+      - orchestrator
+      - shell
     environment:
       SERVICE_NAME: analyze-graph
       SERVICE_ROLE: analyze
