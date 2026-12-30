@@ -43,7 +43,7 @@ The $application application is a static website: the files in `$application/src
    IMAGE_TAG="dev" docker compose push $application
    ```
 
-   `IMAGE_TAG` tags both images, so every later command given the same tag runs the `deploy` image just built; push only the application, since the `deploy` image has no repository. Tag with the stage's name, or `latest`, and push again to replace it; the login lasts 12 hours.
+   `IMAGE_TAG` tags both images, so every later command given the same tag runs the `deploy` image just built, and only the application has to be pushed. Tag with the stage's name, or `latest`, and push again to replace it; the login lasts 12 hours.
 
 2. **Publish the `services` chart**
 

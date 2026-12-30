@@ -34,6 +34,10 @@ variable "application" {
     condition     = var.application != "common"
     error_message = "application can't be common; the eks application facet keeps the common application under that name."
   }
+  validation {
+    condition     = var.application != "deploy"
+    error_message = "application can't be deploy; the base layer keeps the deploy image's directory and repository under that name."
+  }
   default = "$application"
 }
 

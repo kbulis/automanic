@@ -1,7 +1,7 @@
 ## Layout
 
 - `infrastructure` is the terraform for the shared infrastructure every application builds on.
-- `infrastructure/global` is the terraform for infrastructure kept once for every stage, like a domain's mail records.
+- `infrastructure/global` is the terraform for infrastructure kept once for every stage, like the `deploy` image's ecr repository.
 - `deploy` builds the image that runs terraform and the deployment tooling.
 - `docker-compose.yaml` runs that image as the `deploy` service, with `infrastructure` mounted at `/infrastructure` and `~/.aws` mounted read-only at `/root/.aws`.
 - `unscaffold.sh` destroys every layer of a stage, ending with the global infrastructure.
@@ -20,7 +20,7 @@
    IMAGE_TAG="local" docker compose build deploy
    ```
 
-   The `deploy` image runs every deployment command in this readme, for the shared infrastructure and every application, and each passes `IMAGE_TAG="local"` to use this build. Without it, compose uses the `deploy` image tagged `IMAGE_TAG` (`latest` by default) from the account's ecr registry, or from `IMAGE_REPOSITORY` when set.
+   The `deploy` image runs every deployment command in this readme, for the shared infrastructure and every application, and each passes `IMAGE_TAG="local"` to use this build. Without it, compose uses the `$project/deploy` image tagged `IMAGE_TAG` (`latest` by default) from the account's ecr registry, once it's been pushed there, or from `IMAGE_REPOSITORY` when set.
 
 2. **Set up the root `.env`.** It already sets the region (`AWS_REGION`), $region, and the account id (`AWS_ACCOUNT_ID`), $account_id. Add your credentials, as a profile (`AWS_PROFILE`) or as keys (`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, plus `AWS_SESSION_TOKEN` for temporary credentials), unless the default profile in `~/.aws` is the one to use.
 
@@ -34,7 +34,8 @@ Infrastructure deploys in layers, each keeping its own terraform state in the `$
 
 Each stage, like `dev` or `prod`, is a terraform workspace, and its name tags and names every resource. Stage names are lowercase letters only and can't be `default`, or `common`, the global infrastructure's workspace.
 
-- **Global** (`infrastructure/global`) holds infrastructure kept once in the account rather than once per stage, like a domain's mail records. It runs in the `common` workspace, with its state at `$project/$region/global/common/terraform.tfstate`.
+- **Global** (`infrastructure/global`) holds infrastructure kept once in the account rather than once per stage. It runs in the `common` workspace, with its state at `$project/$region/global/common/terraform.tfstate`:
+  - An ecr repository, `$project/deploy`, holding the `deploy` image, so other machines and pipelines can pull it rather than build it. It scans each image when it's pushed, and expires an image a day after a newer push takes its tag.
 - **Shared** (`infrastructure`) holds what every application in a stage builds on, with each stage's state at `$project/$region/shared/<stage>/terraform.tfstate`:
   - A vpc with a private and a public subnet in each of up to three availability zones, and a private endpoint that the private subnets reach s3 through without leaving the vpc.
 
@@ -42,16 +43,26 @@ Each stage, like `dev` or `prod`, is a terraform workspace, and its name tags an
 
 Deploy a stage's layers in this order, here for the `dev` stage, each from the directory whose `deploy` service mounts it.
 
-1. **Deploy the global infrastructure**, from the repo root, once something lives there:
+1. **Deploy the global infrastructure**, from the repo root:
 
    ```sh
    IMAGE_TAG="local" docker compose run --rm deploy plan /infrastructure/global common
    IMAGE_TAG="local" docker compose run --rm deploy apply /infrastructure/global common
    ```
 
-   It's kept once for every stage, so apply it before the first stage that relies on it, and again only when it changes.
+   It's kept once for every stage, so apply it before the first stage that relies on it, and again only when it changes. It creates the repository the `deploy` image is pushed to, so the first apply always runs the local build.
 
-2. **Deploy the shared infrastructure** to the stage, from the repo root:
+2. **Push the deploy image**, from the repo root, when other machines or pipelines should run it without building it:
+
+   ```sh
+   IMAGE_TAG="latest" docker compose build deploy
+   IMAGE_TAG="latest" docker compose run --rm -T --entrypoint aws deploy ecr get-login-password | docker login --username AWS --password-stdin $account_id.dkr.ecr.$region.amazonaws.com
+   IMAGE_TAG="latest" docker compose push deploy
+   ```
+
+   It's optional, since every command in this readme works with a local build. `latest` is the tag compose uses when `IMAGE_TAG` isn't set; push again to replace it. The login lasts 12 hours, and pulling the image on another machine needs one too, from an aws cli installed there.
+
+3. **Deploy the shared infrastructure** to the stage, from the repo root:
 
    ```sh
    IMAGE_TAG="local" docker compose run --rm deploy plan /infrastructure dev
@@ -102,5 +113,7 @@ Take a stage down in the reverse order it was built, here the `dev` stage. From 
    ```sh
    IMAGE_TAG="local" docker compose run --rm deploy destroy /infrastructure/global common
    ```
+
+   Destroying it deletes the `$project/deploy` repository and every image in it.
 
 The `$company-infrastructure-state` bucket was made by hand and stays, holding every layer's state.

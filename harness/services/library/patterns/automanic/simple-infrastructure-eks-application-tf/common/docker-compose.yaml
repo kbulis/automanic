@@ -1,7 +1,7 @@
 services:
 
   deploy:
-    image: ${IMAGE_REPOSITORY:-${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com}/deploy:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REPOSITORY:-${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com}/$project/deploy:${IMAGE_TAG:-latest}
     environment:
       - DEPLOY_DETAILS=${DEPLOY_DETAILS:-unspecified}
       - IMAGE_TAG=${IMAGE_TAG:-latest}
