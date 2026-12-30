@@ -13,7 +13,7 @@
 
 1. **Set up `$application/.env`.**
 
-   Add the platform's settings: `CLAUDE_CODE_OAUTH_TOKEN`, `DISCORD_BOT_KEY`, `DISCORD_CHANNEL` and `POSTING_AS_NAME` are required, and `CLAUDE_MODEL` overrides the orchestrator's default model. `$application/.env.example` lists them with sample values, and a variable set in the shell takes the place of the file's. Every service in `$application/docker-compose.yaml` requires the four, so nothing runs from `$application`, not even `deploy`, until they're set.
+   Add the platform's settings: `CLAUDE_CODE_OAUTH_TOKEN`, `DISCORD_BOT_KEY`, `DISCORD_CHANNEL` and `POSTING_AS_NAME`, and `CLAUDE_MODEL` to override the orchestrator's default model. `$application/.env.example` lists them with sample values, and a variable set in the shell takes the place of the file's.
 
 2. **Run the $application platform locally**, to try it before deploying:
 
@@ -54,7 +54,7 @@ On the cluster, the orchestrator runs in one pod and feedback, shell and analyze
    NAMESPACE="dev" DEPLOY_DETAILS="local deployment $(date '+%Y-%m-%d %H:%M:%S')" IMAGE_TAG="local" docker compose run --rm deploy publish /infrastructure dev $project $application services
    ```
 
-   `publish` reads the platform's settings from `$application/.env` or the shell, as `up` does, creates the `services-providers` secret from them, and refuses to publish while a required one is empty. `DEPLOY_DETAILS` annotates both pods, so a new value on each publish replaces them, pulling the images and reading the settings again; publish again after a setting changes. Without it, the deploy service sends `unspecified`, and a publish that changes nothing else in the pods leaves them running as they were.
+   `publish` reads the platform's settings from `$application/.env` or the shell, as `up` does, creates the `services-providers` secret from them, and refuses to publish while any but `CLAUDE_MODEL` is empty. `DEPLOY_DETAILS` annotates both pods, so a new value on each publish replaces them, pulling the images and reading the settings again; publish again after a setting changes. Without it, the deploy service sends `unspecified`, and a publish that changes nothing else in the pods leaves them running as they were.
 
 2. **Check the release** from the deploy shell:
 

@@ -20,7 +20,7 @@ services:
     image: automanic/orchestrator-claudecode:0.7.0
     pull_policy: always
     environment:
-      AGENT_AUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:?CLAUDE_CODE_OAUTH_TOKEN is required}
+      AGENT_AUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       AGENT_MODEL: ${CLAUDE_MODEL:-}
     ports:
       - "7000:8000"
@@ -33,9 +33,9 @@ services:
     environment:
       SERVICE_NAME: feedback-discord
       SERVICE_ROLE: feedback
-      SECRET_KEY: ${DISCORD_BOT_KEY:?DISCORD_BOT_KEY is required}
-      CHANNEL_ID: ${DISCORD_CHANNEL:?DISCORD_CHANNEL is required}
-      ROBOT_NAME: ${POSTING_AS_NAME:?POSTING_AS_NAME is required}
+      SECRET_KEY: ${DISCORD_BOT_KEY:-}
+      CHANNEL_ID: ${DISCORD_CHANNEL:-}
+      ROBOT_NAME: ${POSTING_AS_NAME:-}
       SESSION_MODE: single
       ENDPOINT_URL: http://feedback:8000/mcp
       MESSAGES_URL: http://orchestrator:8000/messages
