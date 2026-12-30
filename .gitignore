@@ -6,7 +6,6 @@ dist
 .env
 .vars
 .venv
-.agent
 .claude
-.working
 .automanic
+/apparatus/working

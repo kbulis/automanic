@@ -1,6 +1,6 @@
 ## Layout
 
-- `$application/docker-compose.yaml` also runs the $application platform's published orchestrator, feedback, shell and analyze images locally, keeping the agent's home in `$application/.agent` and the shared working folder in `$application/.working`, both ignored by git. It unpacks the published pattern library to `$application/.working/automanic` first.
+- `$application/docker-compose.yaml` also runs the $application platform's published orchestrator, feedback, shell and analyze images locally, keeping the shared working folder in `$application/working`, ignored by git. It unpacks the published pattern library to `$application/working/automanic` first.
 - `$application/infrastructure/charts/services` also deploys the same services to the stage's eks cluster, through the `secrets`, `orchestrator` and `workingspace` charts beside it.
 
 ## Prerequisites
@@ -19,15 +19,15 @@
 
    ```sh
    cd $application
-   mkdir -p .agent .working
+   mkdir -p working
    docker compose up --detach orchestrator feedback shell analyze
    docker compose logs --follow orchestrator feedback shell analyze
    docker compose down
    ```
 
-   Create `.agent` and `.working` yourself, as above, before the first start: on linux docker would create them as root, and the services, which run as uid 1000, usually your own user's, couldn't write to them.
+   Create `working` yourself, as above, before the first start: on linux docker would create it as root, and shell and analyze, which run as uid 1000, usually your own user's, couldn't write to it.
 
-   The services listen on ports 7000 to 7003, and the agent takes its prompts from the discord channel. Every post there, reply or not, continues one conversation, which starts over when the feedback service restarts, as on each publish to the cluster. Name the four services, since a bare `up` would also start the `deploy` service, which exits without a command. `library` runs without being named, since shell waits for it: each start unpacks the pattern library to `.working/automanic` again, overwriting anything changed there, and `library` then exits.
+   The services listen on ports 7000 to 7003, and the agent takes its prompts from the discord channel. Every post there, reply or not, continues one conversation, which starts over when the feedback service restarts, as on each publish to the cluster. It also starts over when the orchestrator's container is replaced, as by `docker compose down`, since the agent's home, with its sessions, is kept in the container. Name the four services, since a bare `up` would also start the `deploy` service, which exits without a command. `library` runs without being named, since shell waits for it: each start unpacks the pattern library to `working/automanic` again, overwriting anything changed there, and `library` then exits.
 
 ## Applications
 

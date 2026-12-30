@@ -1,6 +1,4 @@
-# The agent's home holds claude code's credentials and session history.
-.agent/
 # The shared working folder holds other projects' git clones, which stay
 # isolated repos as long as this one ignores the folder; tracking it would
 # record each clone as an embedded repository instead.
-.working/
+/working/

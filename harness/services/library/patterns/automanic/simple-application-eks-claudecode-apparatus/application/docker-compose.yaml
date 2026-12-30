@@ -14,7 +14,7 @@ services:
     image: automanic/library-patterns:0.7.0
     pull_policy: always
     volumes:
-      - ./.working:/working
+      - ./working:/working
 
   orchestrator:
     image: automanic/orchestrator-claudecode:0.7.0
@@ -24,8 +24,6 @@ services:
       AGENT_MODEL: ${CLAUDE_MODEL:-}
     ports:
       - "7000:8000"
-    volumes:
-      - ./.agent:/home/service
 
   feedback:
     image: automanic/feedback-discord:0.7.0
@@ -61,8 +59,8 @@ services:
     ports:
       - "7002:8000"
     volumes:
-      - ./.working:/working
-      - ./.working/automanic:/working/automanic:ro
+      - ./working:/working
+      - ./working/automanic:/working/automanic:ro
 
   analyze:
     image: automanic/analyze-graph:0.7.0
@@ -78,4 +76,4 @@ services:
     ports:
       - "7003:8000"
     volumes:
-      - ./.working:/working
+      - ./working:/working

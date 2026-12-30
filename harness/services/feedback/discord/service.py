@@ -169,7 +169,7 @@ class ToolException(mcp.server.mcpserver.exceptions.ToolError):
 
 @contextlib.contextmanager
 def api_error_wrapper():
-    # Raise tool-rrror, not runtime-error: the mcp server masks the text of any
+    # Raise tool-error, not runtime-error: the mcp server masks the text of any
     # other exception, so the agent would never see these hints.
     try:
         yield
