@@ -2,7 +2,8 @@
 {{- if not $domain }}
 {{- fail "global.ingressDomain is empty; apply the stage so its outputs name the ingress domain" }}
 {{- end }}
-# Joins the cluster's shared load balancer, which serves the stage's
+# Names the ingress class of the common release with the same NAMESPACE, which
+# joins it to the cluster's shared load balancer. That serves the stage's
 # wildcard certificate for the host, the release's namespace one label under
 # the stage's ingress domain; external-dns points the host at it.
 apiVersion: networking.k8s.io/v1
@@ -14,7 +15,7 @@ metadata:
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
     alb.ingress.kubernetes.io/ssl-redirect: '443'
 spec:
-  ingressClassName: shared
+  ingressClassName: common-{{ .Values.global.namespace }}
   rules:
     - host: {{ printf "%s.%s" .Release.Namespace $domain | quote }}
       http:

@@ -2,7 +2,7 @@
 
 - `$application/Dockerfile` builds the $application application's image, which serves `$application/src`, the static site, with `serve`; `$application/.dockerignore` keeps everything else in `$application` out of the build.
 - `docker-compose.yaml` also builds the $application image, as its `$application` service, named for the image's repository in the account's ecr registry, runs it locally and pushes it there.
-- `$application/infrastructure/charts/web` is the chart that runs the $application application on the stage's eks cluster: a deployment, a service and an ingress, joined to the `services` umbrella beside it.
+- `$application/infrastructure/charts/$application` is the chart that runs the $application application on the stage's eks cluster: a deployment, a service and an ingress, joined to the `services` umbrella beside it.
 
 ## Getting Started
 
@@ -29,7 +29,7 @@
 
 ## Applications
 
-The $application application is a static website: the files in `$application/src`, served by `serve`, in an image built from `$application/Dockerfile` and pushed to the `$project/$application` ecr repository. On the cluster, it runs two pods behind the `web` service, which the `web` ingress routes https to through the cluster's shared load balancer, at `https://$application-<namespace>.<stage>.$project.$ingress_domain`, one host per release, covered by the stage's wildcard certificate, with its dns record kept by external-dns.
+The $application application is a static website: the files in `$application/src`, served by `serve`, in an image built from `$application/Dockerfile` and pushed to the `$project/$application` ecr repository. On the cluster, it runs two pods behind the `$application` service, which the `$application` ingress routes https to through the cluster's shared load balancer, at `https://$application-<namespace>.<stage>.$project.$ingress_domain`, one host per release, covered by the stage's wildcard certificate, with its dns record kept by external-dns.
 
 ## Deployment
 
@@ -52,7 +52,7 @@ The $application application is a static website: the files in `$application/src
    NAMESPACE="dev" DEPLOY_DETAILS="local deployment $(date '+%Y-%m-%d %H:%M:%S')" IMAGE_TAG="dev" docker compose run --rm deploy publish /infrastructure dev $project $application services
    ```
 
-   `IMAGE_TAG` is the tag the image was pushed with, which the deployment runs. `DEPLOY_DETAILS` annotates the pods, so a new value on each publish replaces them, pulling the image again, as after pushing the same tag; the same value leaves them running. The common release has to be published to the stage first, since it holds the ingress class.
+   `IMAGE_TAG` is the tag the image was pushed with, which the deployment runs. `DEPLOY_DETAILS` annotates the pods, so a new value on each publish replaces them, pulling the image again, as after pushing the same tag; the same value leaves them running. The common release with the same `NAMESPACE` has to be published first, since it holds the ingress class the site's ingress names.
 
 ### Accessing Services
 

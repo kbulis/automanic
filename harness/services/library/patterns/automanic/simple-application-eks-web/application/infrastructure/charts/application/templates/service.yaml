@@ -7,6 +7,6 @@ spec:
   selector:
     label: {{ .Chart.Name }}
   ports:
-    - name: web
+    - name: {{ .Chart.Name }}
       port: 80
       targetPort: 8000

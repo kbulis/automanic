@@ -34,6 +34,6 @@ output "ingress_stage_domain" {
 }
 
 output "ingress_certificate_arn" {
-  description = "Shared wildcard certificate the cluster's ingress class serves"
+  description = "Shared wildcard certificate the releases' ingress classes serve"
   value       = data.terraform_remote_state.shared.outputs.ingress_certificate_arn
 }

@@ -38,6 +38,10 @@ variable "application" {
     condition     = var.application != "deploy"
     error_message = "application can't be deploy; the base layer keeps the deploy image's directory and repository under that name."
   }
+  validation {
+    condition     = var.application != "services"
+    error_message = "application can't be services; the eks application facet keeps its umbrella chart under that name."
+  }
   default = "$application"
 }
 

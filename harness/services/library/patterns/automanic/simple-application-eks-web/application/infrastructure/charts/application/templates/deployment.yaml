@@ -26,7 +26,7 @@ spec:
         runAsGroup: 1000
         runAsNonRoot: true
       containers:
-        - name: web
+        - name: {{ .Chart.Name }}
           image: "$account_id.dkr.ecr.$region.amazonaws.com/$project/$application:{{ $tag }}"
           imagePullPolicy: Always
           ports:
