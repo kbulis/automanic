@@ -1,12 +1,12 @@
-{{- $handle := .Values.global.workingVolume }}
+{{- $handle := .Values.global.releasesVolume }}
 {{- if not (regexMatch "^fs-[0-9a-f]+::fsap-[0-9a-f]+$" $handle) }}
-{{- fail (printf "global.workingVolume is %q; apply the stage so its outputs name the working efs volume and access point" $handle) }}
+{{- fail (printf "global.releasesVolume is %q; apply the stage so its outputs name the releases efs volume and access point" $handle) }}
 {{- end }}
 {{- $fileSystem := index (splitList "::" $handle) 0 }}
 {{- $accessPoint := index (splitList "::" $handle) 1 }}
-{{- $host := .Values.global.workingHost }}
+{{- $host := .Values.global.releasesHost }}
 {{- if not (regexMatch "^fs-[0-9a-f]+[.]efs[.][a-z0-9-]+[.]amazonaws[.]com([.]cn)?$" $host) }}
-{{- fail (printf "global.workingHost is %q; apply the stage so its outputs name the working efs volume's dns name" $host) }}
+{{- fail (printf "global.releasesHost is %q; apply the stage so its outputs name the releases efs volume's dns name" $host) }}
 {{- end }}
 apiVersion: apps/v1
 kind: Deployment
@@ -38,7 +38,7 @@ spec:
         runAsNonRoot: true
       initContainers:
         # Makes the client certificate the proxy presents to efs. Its
-        # extensions name the working volume's access point and file system,
+        # extensions name the releases volume's access point and file system,
         # as the efs mount helper's do, which is how efs learns the access
         # point a connection mounts through.
         - name: certificate
@@ -72,13 +72,15 @@ spec:
               ephemeral-storage: "64Mi"
               memory: "64Mi"
         # Unpacks the pattern library to /working/automanic, replacing the
-        # copy an earlier pod left there, before shell starts.
+        # copy an earlier pod left there, before shell starts. Containers mount
+        # the release's own working folder on the volume as /working.
         - name: library
           image: automanic/library-patterns:0.7.0
           imagePullPolicy: Always
           volumeMounts:
-            - name: working
+            - name: releases
               mountPath: /working
+              subPath: {{ .Values.global.namespace }}/working
           resources:
             requests:
               cpu: "100m"
@@ -166,11 +168,17 @@ spec:
           ports:
             - containerPort: 8002
           volumeMounts:
-            - name: working
+            - name: releases
               mountPath: /working
-            - name: working
+              subPath: {{ .Values.global.namespace }}/working
+            - name: releases
               mountPath: /working/automanic
-              subPath: automanic
+              subPath: {{ .Values.global.namespace }}/working/automanic
+              readOnly: true
+            # The orchestrator's home, for the agent to read but not change.
+            - name: releases
+              mountPath: /working/agent
+              subPath: {{ .Values.global.namespace }}/working/agent
               readOnly: true
           resources:
             requests:
@@ -198,8 +206,9 @@ spec:
           ports:
             - containerPort: 8003
           volumeMounts:
-            - name: working
+            - name: releases
               mountPath: /working
+              subPath: {{ .Values.global.namespace }}/working
           resources:
             requests:
               cpu: "250m"
@@ -207,7 +216,7 @@ spec:
             limits:
               ephemeral-storage: "2Gi"
               memory: "1Gi"
-        # Wraps nfs in tls to the working volume's mount target, presenting
+        # Wraps nfs in tls to the releases volume's mount target, presenting
         # the certificate that names its access point, as the efs mount
         # helper's tunnel does, so a plain nfs mount through it is a client
         # of efs itself. It listens on the pod's localhost only, so only
@@ -238,6 +247,6 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: 1Mi
-        - name: working
+        - name: releases
           persistentVolumeClaim:
-            claimName: working
+            claimName: releases

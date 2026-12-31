@@ -1,8 +1,8 @@
 global:
   namespace: "${NAMESPACE}"
   deployDetails: "${DEPLOY_DETAILS}"
-  workingVolume: "${EFS_FILE_SYSTEM_ID}::${EFS_ACCESS_POINT_ID}"
-  workingHost: "${EFS_DNS_NAME}"
+  releasesVolume: "${EFS_FILE_SYSTEM_ID}::${EFS_ACCESS_POINT_ID}"
+  releasesHost: "${EFS_DNS_NAME}"
   providers:
    agentAuthToken: '${CLAUDE_CODE_OAUTH_TOKEN}'
    agentModel: '${CLAUDE_MODEL}'

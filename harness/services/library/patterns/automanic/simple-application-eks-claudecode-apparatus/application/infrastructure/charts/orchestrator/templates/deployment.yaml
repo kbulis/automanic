@@ -19,8 +19,9 @@ spec:
         label: {{ .Chart.Name }}
         group: services
     spec:
-      # Runs as uid and gid 1000, as workingspace does to match the efs access
-      # point, and the images' own service user.
+      # Runs as uid and gid 1000, the posix user the efs access point gives
+      # every client, and the image's own service user, so the home it mounts
+      # belongs to it. Change both together.
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -46,6 +47,13 @@ spec:
                   key: agentModel
           ports:
             - containerPort: 8000
+          # The service user's home, where claude code keeps its sessions and
+          # settings, so they outlive the pod. It's in the release's working
+          # folder, where shell sees it, read-only, as /working/agent.
+          volumeMounts:
+            - name: releases
+              mountPath: /home/service
+              subPath: {{ .Values.global.namespace }}/working/agent
           readinessProbe:
             httpGet:
               path: /health
@@ -59,3 +67,7 @@ spec:
             limits:
               ephemeral-storage: "4Gi"
               memory: "2Gi"
+      volumes:
+        - name: releases
+          persistentVolumeClaim:
+            claimName: releases

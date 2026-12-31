@@ -1,11 +1,11 @@
-{{- $handle := .Values.global.workingVolume }}
+{{- $handle := .Values.global.releasesVolume }}
 {{- if not (regexMatch "^fs-[0-9a-f]+::fsap-[0-9a-f]+$" $handle) }}
-{{- fail (printf "global.workingVolume is %q; apply the stage so its outputs name the working efs volume and access point" $handle) }}
+{{- fail (printf "global.releasesVolume is %q; apply the stage so its outputs name the releases efs volume and access point" $handle) }}
 {{- end }}
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: {{ .Release.Namespace }}-working
+  name: {{ .Release.Namespace }}-releases
 spec:
   capacity:
     storage: 8Gi
@@ -23,7 +23,7 @@ spec:
     - lookupcache=positive
   claimRef:
     namespace: {{ .Release.Namespace }}
-    name: working
+    name: releases
   csi:
     driver: efs.csi.aws.com
     volumeHandle: {{ $handle | quote }}
@@ -31,13 +31,13 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: working
+  name: releases
   namespace: {{ .Release.Namespace }}
 spec:
   accessModes:
     - ReadWriteMany
   storageClassName: ""
-  volumeName: {{ .Release.Namespace }}-working
+  volumeName: {{ .Release.Namespace }}-releases
   resources:
     requests:
       storage: 8Gi

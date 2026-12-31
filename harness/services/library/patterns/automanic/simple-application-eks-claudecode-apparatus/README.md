@@ -41,7 +41,7 @@ They run from the images published as `automanic/orchestrator-claudecode`, `auto
 
 The agent also has the automanic pattern library to compose projects from, locally and on the cluster. The `automanic/library-patterns` image, at the same version, unpacks it to `/working/automanic` before shell starts, replacing the copy already there, and shell has it read-only. Direct the agent to `/working/automanic/instructions.md` to use it.
 
-On the cluster, the orchestrator runs in one pod and feedback, shell and analyze in another, `workingspace`, which waits for the orchestrator to answer before starting them, since each registers with it once, when it starts. Shell and analyze share the `working` efs volume at `/working`, and every release in a stage shares that `/working`, since the stage has one efs access point per application. The pattern library is on it too, so a new `workingspace` pod in any release replaces the library for all of them. The orchestrator keeps the agent's home on its own disk, so sessions reset when its pod is replaced.
+On the cluster, the orchestrator runs in one pod and feedback, shell and analyze in another, `workingspace`, which waits for the orchestrator to answer before starting them, since each registers with it once, when it starts. Each release in a stage has a directory of its own on the `releases` efs volume, named for its `NAMESPACE`, so releases don't see each other's files, and one published again with the same `NAMESPACE` finds them as it left them. Shell and analyze share its `working` folder, as `/working`, with the release's own copy of the pattern library in it. The orchestrator keeps the agent's home, `/home/service`, in that folder too, so claude code's sessions, settings and memory outlive its pod, and the agent can read them through shell, at `/working/agent`, but not change them there. A conversation carries on when only the orchestrator's pod is replaced, but a publish that replaces both pods begins a new one, since feedback keeps the current conversation in memory; the earlier sessions stay in the home.
 
 ## Deployment
 
@@ -66,7 +66,7 @@ On the cluster, the orchestrator runs in one pod and feedback, shell and analyze
 
 ### Accessing Services
 
-To inspect or edit `/working` from your machine, mount the `working` efs volume over nfs, as a client of efs itself rather than a copy. The `workingspace` pod's `proxy` container wraps nfs in tls to the volume's mount target, presenting a certificate that names its access point, as the efs mount helper does, and listens on the pod's localhost only, so the way in is `kubectl port-forward`.
+To inspect or edit `/working` from your machine, mount the release's working folder on the `releases` efs volume over nfs, as a client of efs itself rather than a copy. The `workingspace` pod's `proxy` container wraps nfs in tls to the volume's mount target, presenting a certificate that names its access point, as the efs mount helper does, and listens on the pod's localhost only, so the way in is `kubectl port-forward`.
 
 1. **Forward the nfs port** from the deploy shell, opened with the `deploy` service's port 2049 published to your machine:
 
@@ -82,16 +82,16 @@ To inspect or edit `/working` from your machine, mount the `working` efs volume 
 
    ```sh
    mkdir -p ~/working
-   sudo mount -t nfs4 -o nfsvers=4.1,port=2049,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport,cto,actimeo=1,lookupcache=positive 127.0.0.1:/ ~/working
+   sudo mount -t nfs4 -o nfsvers=4.1,port=2049,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport,cto,actimeo=1,lookupcache=positive 127.0.0.1:/dev/working ~/working
    # when done
    sudo umount ~/working
    ```
 
-   The options are the efs mount helper's, with quick, strict close-to-open: a file's writes reach the volume when it's closed and show on its next open in the pods, which mount with the same options, and attributes and listings refresh within a second either way. `/` is the access point's root, the services' `/working`. Every file reads and writes as uid and gid 1000, the access point's user, whatever local user acts on it. On wsl, mount into the linux file system, like `~/working`, not under `/mnt/c`. Unmount before a publish replaces the pod: a mount whose forward is gone hangs until the forward is back, or until `sudo umount -l ~/working` detaches it. If the mount fails or hangs, `kubectl logs --namespace $application-dev deployment/workingspace --container proxy`, run in a second deploy shell opened as under Accessing Infrastructure, shows why, like a tls error from efs.
+   The options are the efs mount helper's, with quick, strict close-to-open: a file's writes reach the volume when it's closed and show on its next open in the pods, which mount with the same options, and attributes and listings refresh within a second either way. `/dev/working` is the release's working folder, `dev` being its `NAMESPACE`, which its services see as `/working`; `127.0.0.1:/` mounts every release's directory in the stage. The agent's home is in it, as `agent`, and unlike in shell it can be changed from here, so take care with it while the orchestrator runs. Every file reads and writes as uid and gid 1000, the access point's user, whatever local user acts on it. On wsl, mount into the linux file system, like `~/working`, not under `/mnt/c`. Unmount before a publish replaces the pod: a mount whose forward is gone hangs until the forward is back, or until `sudo umount -l ~/working` detaches it. If the mount fails or hangs, `kubectl logs --namespace $application-dev deployment/workingspace --container proxy`, run in a second deploy shell opened as under Accessing Infrastructure, shows why, like a tls error from efs.
 
 ## Teardown
 
-1. **Save anything worth keeping from `/working`**, if you want it, by mounting it as under Accessing Services and copying it to your machine. Skip this step when nothing there matters. Otherwise do it now: unpublishing removes the way in, and destroying the $application infrastructure deletes the `working` volume with every file on it.
+1. **Save anything worth keeping from `/working`**, if you want it, by mounting it as under Accessing Services and copying it to your machine. Skip this step when nothing there matters. Otherwise do it now: unpublishing removes the way in, and destroying the $application infrastructure deletes the `releases` volume with every file on it. The agent's sessions are there too, in `agent`.
 
 2. **Unpublish every release**
 
@@ -100,4 +100,4 @@ To inspect or edit `/working` from your machine, mount the `working` efs volume 
    NAMESPACE="dev" IMAGE_TAG="local" docker compose run --rm deploy unpublish /infrastructure dev $project $application services
    ```
 
-   Unpublishing leaves the files on the `working` volume, since its persistent volume retains them; destroying the $application infrastructure deletes them.
+   Unpublishing leaves the release's files on the `releases` volume, the agent's home included, since its persistent volume retains them, for the next release with the same `NAMESPACE` to find; destroying the $application infrastructure deletes them.
