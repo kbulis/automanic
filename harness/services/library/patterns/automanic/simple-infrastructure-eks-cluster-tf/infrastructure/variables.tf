@@ -12,6 +12,15 @@ variable "cluster_public_access_cidrs" {
   default = "$cluster_public_access_cidrs"
 }
 
+variable "cicd_user" {
+  type = string
+  validation {
+    condition     = can(regex("^[A-Za-z0-9+=,.@_-]{0,64}$", var.cicd_user))
+    error_message = "cicd_user must be an iam user's name, without its path or arn, or empty for none."
+  }
+  default = "$cicd_user"
+}
+
 variable "ingress_domain" {
   type = string
   validation {

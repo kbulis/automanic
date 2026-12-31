@@ -164,6 +164,11 @@ resource "aws_eks_cluster" "shared" {
   ]
 }
 
+data "aws_iam_user" "cicd" {
+  for_each  = toset(var.cicd_user == "" ? [] : [var.cicd_user])
+  user_name = each.value
+}
+
 resource "aws_iam_role" "cluster_manager" {
   name = "${var.project}-${local.stage}-cluster-manager-${random_string.random.result}"
   assume_role_policy = jsonencode({
@@ -171,7 +176,10 @@ resource "aws_iam_role" "cluster_manager" {
     Statement = [{
       Effect = "Allow"
       Principal = {
-        AWS = "arn:aws:iam::${data.aws_caller_identity.me.account_id}:root"
+        AWS = concat(
+          ["arn:aws:iam::${data.aws_caller_identity.me.account_id}:root"],
+          [for user in data.aws_iam_user.cicd : user.arn]
+        )
       }
       Action = "sts:AssumeRole"
     }]

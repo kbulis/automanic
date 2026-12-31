@@ -116,9 +116,10 @@ case $1 in
         export KUBECONFIG="/tmp/$4/$5/$3/kubeconfig.yaml"
         mkdir -p "/tmp/$4/$5/$3/"
         # The cluster may admit only a manager role, so assume it for the
-        # kubeconfig alone when one is set, keeping the caller's own
-        # credentials for terraform state and ssm.
-        aws eks update-kubeconfig --name "$CLUSTER_NAME" ${CLUSTER_MANAGER_ROLE_ARN:+--role-arn "$CLUSTER_MANAGER_ROLE_ARN"} --kubeconfig "/tmp/$4/$5/$3/kubeconfig.yaml" || {
+        # kubeconfig alone when one is set, both to look the cluster up and
+        # to sign in to it, keeping the caller's own credentials for
+        # terraform state and ssm.
+        aws eks update-kubeconfig --name "$CLUSTER_NAME" ${CLUSTER_MANAGER_ROLE_ARN:+--role-arn "$CLUSTER_MANAGER_ROLE_ARN" --assume-role-arn "$CLUSTER_MANAGER_ROLE_ARN"} --kubeconfig "/tmp/$4/$5/$3/kubeconfig.yaml" || {
           echo "💥 failed to set cluster config to ${CLUSTER_NAME}"
           exit 1
         }
@@ -153,7 +154,7 @@ case $1 in
         fi
         export KUBECONFIG="/tmp/$4/$5/$3/kubeconfig.yaml"
         mkdir -p "/tmp/$4/$5/$3/"
-        aws eks update-kubeconfig --name "$CLUSTER_NAME" ${CLUSTER_MANAGER_ROLE_ARN:+--role-arn "$CLUSTER_MANAGER_ROLE_ARN"} --kubeconfig "/tmp/$4/$5/$3/kubeconfig.yaml" || {
+        aws eks update-kubeconfig --name "$CLUSTER_NAME" ${CLUSTER_MANAGER_ROLE_ARN:+--role-arn "$CLUSTER_MANAGER_ROLE_ARN" --assume-role-arn "$CLUSTER_MANAGER_ROLE_ARN"} --kubeconfig "/tmp/$4/$5/$3/kubeconfig.yaml" || {
           echo "💥 failed to set cluster config to ${CLUSTER_NAME}"
           exit 1
         }
@@ -189,7 +190,7 @@ case $1 in
         # cluster as soon as the shell opens.
         if [[ "$CLUSTER_NAME" != "" ]]; then
           echo && echo "🤖 configuring cluster access"
-          aws eks update-kubeconfig --name "$CLUSTER_NAME" ${CLUSTER_MANAGER_ROLE_ARN:+--role-arn "$CLUSTER_MANAGER_ROLE_ARN"} || {
+          aws eks update-kubeconfig --name "$CLUSTER_NAME" ${CLUSTER_MANAGER_ROLE_ARN:+--role-arn "$CLUSTER_MANAGER_ROLE_ARN" --assume-role-arn "$CLUSTER_MANAGER_ROLE_ARN"} || {
             echo "💥 failed to set cluster config to ${CLUSTER_NAME}"
             exit 1
           }

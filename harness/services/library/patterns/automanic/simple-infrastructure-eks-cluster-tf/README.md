@@ -1,6 +1,7 @@
 ## Prerequisites
 
 - A public route 53 hosted zone named `$ingress_domain` in the account, which every stage's web hosts fall under, at `<host>.<stage>.$project.$ingress_domain`, and which its certificate is validated in.
+- An iam user for pipelines to deploy as, only when `cicd_user` in `infrastructure/variables.tf` names one. It must exist in the account before the shared infrastructure is planned. The cluster manager role trusts it, which gives it the cluster; for the rest of a publish, its own policies must let it read the state bucket and the applications' ssm parameters, and push to the project's ecr repositories if it builds images.
 
 ## Infrastructure
 
@@ -26,7 +27,7 @@
 
 1. **Open the deploy shell**
 
-   When the layer's outputs name a cluster, as the shared infrastructure's do, the shell also logs kubectl and helm in to it. It reaches the cluster as the role in the `cluster_manager_role_arn` output, the only role with access to its api, as cluster admin; not even whoever applies the stage has access, since applying needs none. Any principal in the stage's account that's allowed to assume the role reaches the cluster through it, so your credentials need that permission. The api is reachable from inside the vpc and, publicly, from $cluster_public_access_cidrs.
+   When the layer's outputs name a cluster, as the shared infrastructure's do, the shell also logs kubectl and helm in to it. It reaches the cluster as the role in the `cluster_manager_role_arn` output, the only role with access to its api, as cluster admin; not even whoever applies the stage has access, since applying needs none. Any principal in the stage's account that's allowed to assume the role reaches the cluster through it, so your credentials need that permission. The user that `cicd_user` in `infrastructure/variables.tf` names, if any, doesn't: the role trusts it by name. The api is reachable from inside the vpc and, publicly, from $cluster_public_access_cidrs.
 
 2. **Inspect the cluster**, in that shell:
 
