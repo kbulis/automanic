@@ -72,7 +72,7 @@ Start claude code in docker on your machine and talk to it in a discord channel.
 
 `docker compose down` stops it and leaves your files in `working`.
 
-### Good to Know
+## Good to Know
 
 - Every post in the channel, reply or not, continues one conversation. Restarting the services starts a new one.
 - Create `working` yourself, as above, and again if you delete it. On linux, wsl included, docker would create it as root, and the services, which run as uid 1000, couldn't write to it. That's usually your own user's id (check with `id -u`); with another one, you and the services can't edit each other's files.
