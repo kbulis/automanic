@@ -22,7 +22,7 @@ The service reads the following environment variables:
 | Variable | Description |
 |---|---|
 | AGENT_API_KEY | Anthropic api key used by the agent; the service fails to start without it |
-| AGENT_MODEL | Optional override, default = claude-opus-5-5 |
+| AGENT_MODEL | Optional override, default = claude-opus-5-6 |
 | PORT         | Optional override, default = 8000 |
 | LOG_LEVEL    | Optional override, default = INFO |
 

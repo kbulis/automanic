@@ -13,7 +13,7 @@ services:
       AGENT_AUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       AGENT_MODEL: ${CLAUDE_MODEL:-}
     ports:
-      - "7000:8000"
+      - "127.0.0.1:7000:8000"
 
   feedback:
     image: automanic/feedback-discord:0.7.0
@@ -31,7 +31,7 @@ services:
       MESSAGES_URL: http://orchestrator:8000/messages
       REGISTRY_URL: http://orchestrator:8000/registry
     ports:
-      - "7001:8000"
+      - "127.0.0.1:7001:8000"
 
   shell:
     image: automanic/shell-bash:0.7.0
@@ -47,7 +47,7 @@ services:
       ENDPOINT_URL: http://shell:8000/mcp
       REGISTRY_URL: http://orchestrator:8000/registry
     ports:
-      - "7002:8000"
+      - "127.0.0.1:7002:8000"
     volumes:
       - ./working:/working
       - ./working/automanic:/working/automanic:ro
@@ -64,6 +64,6 @@ services:
       ENDPOINT_URL: http://analyze:8000/mcp
       REGISTRY_URL: http://orchestrator:8000/registry
     ports:
-      - "7003:8000"
+      - "127.0.0.1:7003:8000"
     volumes:
       - ./working:/working

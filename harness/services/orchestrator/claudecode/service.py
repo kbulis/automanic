@@ -43,7 +43,7 @@ log = logging.getLogger()
 # Initialize configuration.
 
 agent_auth_token = os.getenv("AGENT_AUTH_TOKEN")
-agent_model = os.getenv("AGENT_MODEL") or "claude-opus-5-5"
+agent_model = os.getenv("AGENT_MODEL") or "claude-opus-5-6"
 
 class Agent:
     """

@@ -41,7 +41,7 @@ log = logging.getLogger()
 # Initialize configuration.
 
 agent_api_key = os.getenv("AGENT_API_KEY")
-agent_model = os.getenv("AGENT_MODEL") or "claude-opus-5-5"
+agent_model = os.getenv("AGENT_MODEL") or "claude-opus-5-6"
 
 class Agent:
     """
